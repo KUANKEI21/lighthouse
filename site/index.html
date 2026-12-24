@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>守燈塔</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#173f49"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="守燈塔"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style id="css">*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#173f49;color:#fff;font:16px/1.6 "Noto Sans TC","PingFang TC",sans-serif;padding:24px}form{width:min(360px,100%);text-align:center}img{width:132px;border-radius:29px}h1{font:700 38px/1.2 "LXGW WenKai TC","Kaiti TC",serif;margin:20px 0 4px}p{margin:0 0 18px}input,button{font:inherit;width:100%;min-height:50px;border-radius:5px;border:1px solid #fff;padding:0 14px;text-align:center}input{background:#12323b;color:#fff;letter-spacing:.06em;margin-bottom:10px}button{background:#ffe3a0;color:#3d2610;border-color:#ffe3a0;font-weight:700}:focus-visible{outline:3px solid #ffd97a;outline-offset:2px}#msg{min-height:1.6em;margin-top:12px}[hidden]{display:none!important}</style></head>
+<body><form id="f" hidden><img src="icon-192.png" alt="" width="132" height="132"><h1>守燈塔</h1><p>輸入開鎖碼，每部裝置一次。</p><input id="c" aria-label="開鎖碼" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>打開</button><p id="msg" role="status"></p></form>
+<script>{
+const PWA=window.PWA={prompt:null,onprompt:null};addEventListener("beforeinstallprompt",e=>{e.preventDefault();PWA.prompt=e;PWA.onprompt?.()});
+const K="lighthouse-code",$=i=>document.getElementById(i),norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
+let vault=null;const get=()=>vault??=fetch("vault.bin").then(r=>{if(!r.ok)throw Error("NET");return r.arrayBuffer()}).catch(()=>{vault=null;throw Error("NET")});
+const unlock=async code=>{const v=new Uint8Array(await get()),raw=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]),key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:v.slice(0,16),iterations:200000},raw,{name:"AES-GCM",length:256},false,["decrypt"]);
+let p;try{p=await crypto.subtle.decrypt({name:"AES-GCM",iv:v.slice(16,28)},key,v.slice(28))}catch{throw Error("CODE")}
+const n=new DataView(p).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(p,4,n)));window.IMG={};for(const[k,o,l]of h.imgs)IMG[k]=URL.createObjectURL(new Blob([new Uint8Array(p,4+n+o,l)],{type:"image/jpeg"}));return h};
+const show=h=>{$("css").textContent=h.css;document.body.innerHTML=h.body;for(const j of h.js){const s=document.createElement("script");s.textContent=j;document.body.append(s)}};
+const go=async(code,quiet)=>{try{const h=await unlock(code);try{localStorage.setItem(K,code)}catch{}show(h)}catch(e){if(e.message!="NET"&&e.message!="CODE")throw e;$("f").hidden=false;$("msg").textContent=e.message=="NET"?"載入不到內容，請連上網絡再試。":quiet?"開鎖碼已更改，請重新輸入。":"開鎖碼不對，請再試一次。"}};
+const link=/^#k=([\w-]+)$/.exec(location.hash);if(link)history.replaceState(null,"",location.pathname);
+let saved="";try{saved=localStorage.getItem(K)||""}catch{}const first=link?norm(link[1]):saved;
+if(first)go(first,!link);else $("f").hidden=false;
+$("f").onsubmit=e=>{e.preventDefault();$("msg").textContent="打開中…";go(norm($("c").value))};
+navigator.storage?.persist?.().catch(()=>{});
+if("serviceWorker"in navigator){const sw=navigator.serviceWorker,had=!!sw.controller;sw.register("sw.js",{updateViaCache:"none"}).then(r=>{let t=Date.now();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-t>18e5){t=Date.now();r.update().catch(()=>{})}})}).catch(()=>{});
+sw.addEventListener("controllerchange",()=>{if(!had)return;if(performance.now()<8000||document.hidden)location.reload();else document.addEventListener("visibilitychange",()=>{if(document.hidden)location.reload()},{once:true})})}
+}</script></body></html>
