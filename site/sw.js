@@ -1,5 +1,5 @@
 // 外殼先拿最新，斷線用快取；加密包跟版本走，同一版只下載一次
-const V='l-21caa27bc2',CORE=['./','index.html','vault.bin','manifest.webmanifest','icon-192.png','icon-180.png'];
+const V='l-d75bb2f53b',CORE=['./','index.html','vault.bin','manifest.webmanifest','icon-192.png','icon-180.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('l-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;const font=/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);if(!font&&u.origin!==location.origin)return;
